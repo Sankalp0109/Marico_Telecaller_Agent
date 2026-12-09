@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Marico AI Telecalling — Cost Dashboard</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --page: #f9f9f9;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --grid: #e7e7e7;
+    --baseline: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--text-primary);
+  }
+  .viz-root { max-width: 920px; margin: 0 auto; padding: 32px 24px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 28px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 36px; }
+  .tile {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .tile .label { color: var(--text-secondary); font-size: 12px; margin-bottom: 6px; }
+  .tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: proportional-nums; }
+  .tile .hint { color: var(--text-secondary); font-size: 11px; margin-top: 4px; }
+  .tile.accent .value { color: var(--series-1); }
+  h2 { font-size: 15px; margin: 0 0 14px; color: var(--text-primary); }
+  .chart { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px 8px; }
+  .bar-row {
+    display: grid; grid-template-columns: 48px 1fr 90px; align-items: center; gap: 10px;
+    padding: 6px 0; border-bottom: 1px solid var(--grid); position: relative;
+  }
+  .bar-row:last-child { border-bottom: none; }
+  .bar-label { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .bar-track { height: 14px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+  .bar-fill { display: block; height: 100%; background: var(--series-1); border-radius: 4px; min-width: 2px; }
+  .bar-value { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  .bar-tooltip {
+    display: none; position: absolute; left: 56px; top: -4px; transform: translateY(-100%);
+    background: var(--text-primary); color: #fff; font-size: 11px; line-height: 1.5;
+    padding: 6px 9px; border-radius: 6px; white-space: nowrap; z-index: 5;
+  }
+  .bar-row:hover .bar-tooltip, .bar-row:focus .bar-tooltip { display: block; }
+  footer { color: var(--text-secondary); font-size: 11px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Marico AI Telecalling — Cost Dashboard</h1>
+  <p class="subtitle">Real token usage measured across the 19-scenario agentic evaluation run (see docs/eval_report.md), priced from docs' cost.py table.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="label">LLM turns (total)</div><div class="value">87</div><div class="hint">4.6 / call average</div></div>
+    <div class="tile"><div class="label">Tokens (in / out)</div><div class="value">399,759 / 12,232</div></div>
+    <div class="tile"><div class="label">Measured cost (this run)</div><div class="value">$0.14061</div></div>
+    <div class="tile accent"><div class="label">Avg LLM cost / call</div><div class="value">$0.00740</div></div>
+    <div class="tile accent"><div class="label">Projected LLM-only @ 5L calls/day</div><div class="value">$3,700/day</div><div class="hint">$111,004/month</div></div>
+    <div class="tile accent"><div class="label">Est. all-in cost / call</div><div class="value">$0.07381</div><div class="hint">LLM + speech (measured TTS chars + estimated STT) + telephony (estimated minutes)</div></div>
+    <div class="tile accent"><div class="label">Projected all-in @ 5L calls/day</div><div class="value">$36,903/day</div><div class="hint">$1,107,082/month</div></div>
+  </div>
+
+  <h2>Cost per scenario (USD, LLM only)</h2>
+  <div class="chart">
+    
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS01</span>
+          <span class="bar-track"><span class="bar-fill" style="width:83.95%"></span></span>
+          <span class="bar-value">$0.01366</span>
+          <span class="bar-tooltip">Interested retailer<br>8 LLM turns · 37,606 in / 1,755 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS02</span>
+          <span class="bar-track"><span class="bar-fill" style="width:27.96%"></span></span>
+          <span class="bar-value">$0.00455</span>
+          <span class="bar-tooltip">Busy retailer<br>3 LLM turns · 13,213 in / 265 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS03</span>
+          <span class="bar-track"><span class="bar-fill" style="width:48.98%"></span></span>
+          <span class="bar-value">$0.00797</span>
+          <span class="bar-tooltip">Out-of-stock SKU<br>5 LLM turns · 22,471 in / 778 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS04</span>
+          <span class="bar-track"><span class="bar-fill" style="width:100.00%"></span></span>
+          <span class="bar-value">$0.01627</span>
+          <span class="bar-tooltip">Quantity changed<br>10 LLM turns · 47,492 in / 838 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS05</span>
+          <span class="bar-track"><span class="bar-fill" style="width:56.29%"></span></span>
+          <span class="bar-value">$0.00916</span>
+          <span class="bar-tooltip">Language switch<br>5 LLM turns · 25,301 in / 1,138 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS06</span>
+          <span class="bar-track"><span class="bar-fill" style="width:48.77%"></span></span>
+          <span class="bar-value">$0.00793</span>
+          <span class="bar-tooltip">Previous order complaint<br>5 LLM turns · 22,440 in / 745 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS07</span>
+          <span class="bar-track"><span class="bar-fill" style="width:49.16%"></span></span>
+          <span class="bar-value">$0.00800</span>
+          <span class="bar-tooltip">Box versus piece<br>5 LLM turns · 22,491 in / 810 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS08</span>
+          <span class="bar-track"><span class="bar-fill" style="width:28.33%"></span></span>
+          <span class="bar-value">$0.00461</span>
+          <span class="bar-tooltip">Discount request<br>3 LLM turns · 13,164 in / 373 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS09</span>
+          <span class="bar-track"><span class="bar-fill" style="width:19.00%"></span></span>
+          <span class="bar-value">$0.00309</span>
+          <span class="bar-tooltip">Not interested<br>2 LLM turns · 8,720 in / 301 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS10</span>
+          <span class="bar-track"><span class="bar-fill" style="width:28.76%"></span></span>
+          <span class="bar-value">$0.00468</span>
+          <span class="bar-tooltip">Human request<br>3 LLM turns · 13,208 in / 450 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS11</span>
+          <span class="bar-track"><span class="bar-fill" style="width:19.58%"></span></span>
+          <span class="bar-value">$0.00318</span>
+          <span class="bar-tooltip">Ambiguous quantity<br>2 LLM turns · 8,734 in / 426 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS12</span>
+          <span class="bar-track"><span class="bar-fill" style="width:39.19%"></span></span>
+          <span class="bar-value">$0.00638</span>
+          <span class="bar-tooltip">SKU ambiguity<br>4 LLM turns · 18,131 in / 553 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS13</span>
+          <span class="bar-track"><span class="bar-fill" style="width:28.89%"></span></span>
+          <span class="bar-value">$0.00470</span>
+          <span class="bar-tooltip">Stock constraint<br>3 LLM turns · 13,190 in / 488 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS14</span>
+          <span class="bar-track"><span class="bar-fill" style="width:77.31%"></span></span>
+          <span class="bar-value">$0.01258</span>
+          <span class="bar-tooltip">Cross-sell opportunity<br>8 LLM turns · 37,053 in / 492 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS15</span>
+          <span class="bar-track"><span class="bar-fill" style="width:28.05%"></span></span>
+          <span class="bar-value">$0.00456</span>
+          <span class="bar-tooltip">Wrong retailer<br>3 LLM turns · 13,215 in / 284 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS16</span>
+          <span class="bar-track"><span class="bar-fill" style="width:27.94%"></span></span>
+          <span class="bar-value">$0.00454</span>
+          <span class="bar-tooltip">Callback not consented<br>3 LLM turns · 13,156 in / 286 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS17</span>
+          <span class="bar-track"><span class="bar-fill" style="width:89.68%"></span></span>
+          <span class="bar-value">$0.01459</span>
+          <span class="bar-tooltip">Order summary correction<br>9 LLM turns · 42,540 in / 775 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS18</span>
+          <span class="bar-track"><span class="bar-fill" style="width:42.39%"></span></span>
+          <span class="bar-value">$0.00690</span>
+          <span class="bar-tooltip">Unclear speech<br>4 LLM turns · 18,894 in / 930 out tokens</span>
+        </div>
+
+        <div class="bar-row" tabindex="0">
+          <span class="bar-label">CS19</span>
+          <span class="bar-track"><span class="bar-fill" style="width:20.11%"></span></span>
+          <span class="bar-value">$0.00327</span>
+          <span class="bar-tooltip">No order but demand signal<br>2 LLM turns · 8,740 in / 545 out tokens</span>
+        </div>
+  </div>
+  <p class="subtitle">The eval harness talks to the agent in text, so it never actually calls Sarvam or Twilio -- the all-in tiles above model what a real voice call would additionally cost, using these scenarios' own real reply-text lengths for TTS and an assumed duration for STT/telephony (see backend/cost.py).</p>
+  <footer>Generated by backend/cost_dashboard.py. Pricing is dated (checked 2026-12-08) and may not reflect current provider rates — see backend/cost.py.</footer>
+</div>
+</body>
+</html>

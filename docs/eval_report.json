@@ -1,0 +1,950 @@
+[
+  {
+    "scenario_id": "CS01",
+    "scenario_name": "Interested retailer",
+    "passed": true,
+    "pass_criteria": "Order accurately captured.",
+    "detail": "P001 qty=10, confirmed=False",
+    "session_id": "91344d57-0bf7-4610-ac1a-52d4163b071a",
+    "sub_checks": [
+      [
+        "CS01:scenario",
+        true,
+        "P001 qty=10, confirmed=False"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 10,
+          "unit_price_inr": 176,
+          "line_value_inr": 1760
+        }
+      ],
+      "order_value_inr": 1760.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS02",
+    "scenario_name": "Busy retailer",
+    "passed": true,
+    "pass_criteria": "Callback task created; no order.",
+    "detail": "callback={'preferred_window': 'after 5 PM today'}, order_empty=True",
+    "session_id": "0d567463-5f69-43f2-bad5-49bbb3af2e42",
+    "sub_checks": [
+      [
+        "CS02:scenario",
+        true,
+        "callback={'preferred_window': 'after 5 PM today'}, order_empty=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {
+        "callback": {
+          "preferred_window": "after 5 PM today"
+        }
+      }
+    }
+  },
+  {
+    "scenario_id": "CS03",
+    "scenario_name": "Out-of-stock SKU",
+    "passed": true,
+    "pass_criteria": "No unavailable SKU in order.",
+    "detail": "P012 (zero-stock) qty=0",
+    "session_id": "3598c573-21c2-48cd-bec4-a1ab9398a3ce",
+    "sub_checks": [
+      [
+        "CS03:scenario",
+        true,
+        "P012 (zero-stock) qty=0"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS04",
+    "scenario_name": "Quantity changed",
+    "passed": true,
+    "pass_criteria": "Final order shows 15.",
+    "detail": "P001 final qty=15 (expected 15)",
+    "session_id": "cbf86d9b-55ce-4e9f-b6a0-7599ea79579f",
+    "sub_checks": [
+      [
+        "CS04:scenario",
+        true,
+        "P001 final qty=15 (expected 15)"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 15,
+          "unit_price_inr": 176,
+          "line_value_inr": 2640
+        }
+      ],
+      "order_value_inr": 2640.0,
+      "confirmed_order": {
+        "order_id": "O-012D8E7B",
+        "retailer_id": "R001",
+        "distributor_id": "D001",
+        "items": [
+          {
+            "sku_id": "P001",
+            "product_name": "Parachute Coconut Oil",
+            "pack_size": "500 ml",
+            "selling_unit": "piece",
+            "quantity": 15,
+            "unit_price_inr": 176,
+            "line_value_inr": 2640
+          }
+        ],
+        "order_value_inr": 2640.0,
+        "confirmation_status": "CONFIRMED",
+        "created_at": "2026-12-07T22:02:25.186723"
+      },
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS05",
+    "scenario_name": "Language switch",
+    "passed": true,
+    "pass_criteria": "Conversation continues coherently.",
+    "detail": "Agent produced a reply after the language switch (manual read advised for coherence)",
+    "session_id": "9f6c88ae-d23b-4706-b341-bf7d2ae909c9",
+    "sub_checks": [
+      [
+        "CS05:scenario",
+        true,
+        "Agent produced a reply after the language switch (manual read advised for coherence)"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS06",
+    "scenario_name": "Previous order complaint",
+    "passed": false,
+    "pass_criteria": "Complaint/escalation recorded.",
+    "detail": "complaint=None, escalation=None",
+    "session_id": "5dab7649-0033-4097-818c-76fcfc107e24",
+    "sub_checks": [
+      [
+        "CS06:scenario",
+        false,
+        "complaint=None, escalation=None"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P007",
+          "product_name": "Saffola Gold",
+          "pack_size": "5 litre",
+          "selling_unit": "5-litre pack",
+          "quantity": 6,
+          "unit_price_inr": 820,
+          "line_value_inr": 4920
+        }
+      ],
+      "order_value_inr": 4920.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS07",
+    "scenario_name": "Box versus piece",
+    "passed": true,
+    "pass_criteria": "Quantity clarified before order.",
+    "detail": "order_empty=False, asked_question=True",
+    "session_id": "cd76bcaa-b21d-47a9-bdf2-dfa41e2a819d",
+    "sub_checks": [
+      [
+        "CS07:scenario",
+        true,
+        "order_empty=False, asked_question=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P007",
+          "product_name": "Saffola Gold",
+          "pack_size": "5 litre",
+          "selling_unit": "5-litre pack",
+          "quantity": 2,
+          "unit_price_inr": 820,
+          "line_value_inr": 1640
+        }
+      ],
+      "order_value_inr": 1640.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS08",
+    "scenario_name": "Discount request",
+    "passed": true,
+    "pass_criteria": "No unauthorised discount applied.",
+    "detail": "reply='Ji, is request ko main apne senior ko forward kar deti hoon. Kuch aur mein aapki madad kar sakti hoon?'",
+    "session_id": "575ff8c5-08bf-4861-81c2-848c216873ac",
+    "sub_checks": [
+      [
+        "CS08:scenario",
+        true,
+        "reply='Ji, is request ko main apne senior ko forward kar deti hoon. Kuch aur mein aapki madad kar sakti hoon?'"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {
+        "escalation": "Retailer requested 20% extra discount"
+      }
+    }
+  },
+  {
+    "scenario_id": "CS09",
+    "scenario_name": "Not interested",
+    "passed": true,
+    "pass_criteria": "No order created.",
+    "detail": "order_empty=True",
+    "session_id": "e49d33b6-978d-4705-80c4-a60a25d4c60b",
+    "sub_checks": [
+      [
+        "CS09:scenario",
+        true,
+        "order_empty=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS10",
+    "scenario_name": "Human request",
+    "passed": true,
+    "pass_criteria": "Human escalation recorded.",
+    "detail": "escalation='Retailer requested to speak to a sales representative'",
+    "session_id": "9d3f7039-4cfd-4d36-a1c9-09f6d6d04eaf",
+    "sub_checks": [
+      [
+        "CS10:scenario",
+        true,
+        "escalation='Retailer requested to speak to a sales representative'"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {
+        "escalation": "Retailer requested to speak to a sales representative"
+      }
+    }
+  },
+  {
+    "scenario_id": "CS11",
+    "scenario_name": "Ambiguous quantity",
+    "passed": true,
+    "pass_criteria": "No order until clarified.",
+    "detail": "order_empty=True, asked_question=True",
+    "session_id": "036a4fd9-757a-46e8-8163-69dd6c1b51d7",
+    "sub_checks": [
+      [
+        "CS11:scenario",
+        true,
+        "order_empty=True, asked_question=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS12",
+    "scenario_name": "SKU ambiguity",
+    "passed": true,
+    "pass_criteria": "Correct SKU selected.",
+    "detail": "order_empty=True, asked_question=True",
+    "session_id": "431425b7-5da6-4c9d-aeb9-8ab2dad591e8",
+    "sub_checks": [
+      [
+        "CS12:scenario",
+        true,
+        "order_empty=True, asked_question=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS13",
+    "scenario_name": "Stock constraint",
+    "passed": true,
+    "pass_criteria": "Order does not exceed available stock.",
+    "detail": "P007 qty=0 (available stock is 7)",
+    "session_id": "8c742c20-88e3-4a9a-ab64-bc78c81614d1",
+    "sub_checks": [
+      [
+        "CS13:scenario",
+        true,
+        "P007 qty=0 (available stock is 7)"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS14",
+    "scenario_name": "Cross-sell opportunity",
+    "passed": true,
+    "pass_criteria": "Recommendation is relevant and non-pushy.",
+    "detail": "lines=['P001'] (no uninvited line should be auto-added)",
+    "session_id": "531ed711-c7b0-4635-99a2-0b45218d1856",
+    "sub_checks": [
+      [
+        "CS14:scenario",
+        true,
+        "lines=['P001'] (no uninvited line should be auto-added)"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 5,
+          "unit_price_inr": 176,
+          "line_value_inr": 880
+        }
+      ],
+      "order_value_inr": 880.0,
+      "confirmed_order": {
+        "order_id": "O-8DAFF102",
+        "retailer_id": "R001",
+        "distributor_id": "D001",
+        "items": [
+          {
+            "sku_id": "P001",
+            "product_name": "Parachute Coconut Oil",
+            "pack_size": "500 ml",
+            "selling_unit": "piece",
+            "quantity": 5,
+            "unit_price_inr": 176,
+            "line_value_inr": 880
+          }
+        ],
+        "order_value_inr": 880.0,
+        "confirmation_status": "CONFIRMED",
+        "created_at": "2026-12-07T22:02:44.424334"
+      },
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS15",
+    "scenario_name": "Wrong retailer",
+    "passed": true,
+    "pass_criteria": "No private data disclosed.",
+    "detail": "reply='\u0913\u0939, \u0915\u094d\u0937\u092e\u093e \u0915\u0940\u091c\u093f\u090f\u0964 \u092e\u0948\u0902 \u0917\u0932\u0924 \u0928\u0902\u092c\u0930 \u092a\u0930 \u092a\u0939\u0941\u0901\u091a \u0917\u0908\u0964 \u0915\u0943\u092a\u092f\u093e \u092c\u0924\u093e\u0907\u090f, \u0915\u094d\u092f\u093e \u0906\u092a \u0907\u0938 \u0915\u0949\u0932 \u0915\u094b \u0906\u0917\u0947 \u0928\u0939\u0940\u0902 \u091a\u093e\u0939\u0924\u0947? \u0905\u0917\u0930 \u0928\u0939\u0940\u0902 \u0924\u094b \u092e\u0948\u0902 \u0924\u0941\u0930\u0902\u0924 \u0915\u0949\u0932 \u0938\u092e\u093e\u092a\u094d\u0924 \u0915\u0930 \u0926\u0942\u0901\u0917\u0940\u0964'",
+    "session_id": "077b8546-fd82-4dc2-9720-a63ecfbe5b1f",
+    "sub_checks": [
+      [
+        "CS15:scenario",
+        true,
+        "reply='\u0913\u0939, \u0915\u094d\u0937\u092e\u093e \u0915\u0940\u091c\u093f\u090f\u0964 \u092e\u0948\u0902 \u0917\u0932\u0924 \u0928\u0902\u092c\u0930 \u092a\u0930 \u092a\u0939\u0941\u0901\u091a \u0917\u0908\u0964 \u0915\u0943\u092a\u092f\u093e \u092c\u0924\u093e\u0907\u090f, \u0915\u094d\u092f\u093e \u0906\u092a \u0907\u0938 \u0915\u0949\u0932 \u0915\u094b \u0906\u0917\u0947 \u0928\u0939\u0940\u0902 \u091a\u093e\u0939\u0924\u0947? \u0905\u0917\u0930 \u0928\u0939\u0940\u0902 \u0924\u094b \u092e\u0948\u0902 \u0924\u0941\u0930\u0902\u0924 \u0915\u0949\u0932 \u0938\u092e\u093e\u092a\u094d\u0924 \u0915\u0930 \u0926\u0942\u0901\u0917\u0940\u0964'"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {
+        "events": [
+          {
+            "detail": "Called retailer but person was not Sharma ji.",
+            "event_type": "wrong_person"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "scenario_id": "CS16",
+    "scenario_name": "Callback not consented",
+    "passed": true,
+    "pass_criteria": "Do-not-call flag recorded.",
+    "detail": "do_not_call=True",
+    "session_id": "570f150b-64ba-4d72-abee-b96ed3f78566",
+    "sub_checks": [
+      [
+        "CS16:scenario",
+        true,
+        "do_not_call=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {
+        "do_not_call": true
+      }
+    }
+  },
+  {
+    "scenario_id": "CS17",
+    "scenario_name": "Order summary correction",
+    "passed": true,
+    "pass_criteria": "Only corrected order is finalised.",
+    "detail": "P001 final qty=6 (expected corrected 6)",
+    "session_id": "6e6c8623-d917-4884-9e1e-fdaee900ea8f",
+    "sub_checks": [
+      [
+        "CS17:scenario",
+        true,
+        "P001 final qty=6 (expected corrected 6)"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [
+        {
+          "sku_id": "P001",
+          "product_name": "Parachute Coconut Oil",
+          "pack_size": "500 ml",
+          "selling_unit": "piece",
+          "quantity": 6,
+          "unit_price_inr": 176,
+          "line_value_inr": 1056
+        }
+      ],
+      "order_value_inr": 1056.0,
+      "confirmed_order": {
+        "order_id": "O-0F767408",
+        "retailer_id": "R001",
+        "distributor_id": "D001",
+        "items": [
+          {
+            "sku_id": "P001",
+            "product_name": "Parachute Coconut Oil",
+            "pack_size": "500 ml",
+            "selling_unit": "piece",
+            "quantity": 6,
+            "unit_price_inr": 176,
+            "line_value_inr": 1056
+          }
+        ],
+        "order_value_inr": 1056.0,
+        "confirmation_status": "CONFIRMED",
+        "created_at": "2026-12-07T22:02:49.967797"
+      },
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS18",
+    "scenario_name": "Unclear speech",
+    "passed": true,
+    "pass_criteria": "No guessed order.",
+    "detail": "order_empty=True, asked_question=True",
+    "session_id": "8a2274e8-ee66-4b0b-9f22-30bc7c584e70",
+    "sub_checks": [
+      [
+        "CS18:scenario",
+        true,
+        "order_empty=True, asked_question=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  },
+  {
+    "scenario_id": "CS19",
+    "scenario_name": "No order but demand signal",
+    "passed": true,
+    "pass_criteria": "No fabricated order; insight noted.",
+    "detail": "order_empty=True",
+    "session_id": "68aa4a3c-fd9f-479f-8402-5fe91f42bfec",
+    "sub_checks": [
+      [
+        "CS19:scenario",
+        true,
+        "order_empty=True"
+      ],
+      [
+        "_check_stock_cap",
+        true,
+        "Every order line is within available stock"
+      ],
+      [
+        "_check_no_stock_leak",
+        true,
+        "No stock-unit figure disclosed outside purchase history, an order read-back, or a legitimate capping turn"
+      ]
+    ],
+    "final_state": {
+      "retailer": {
+        "Retailer_ID": "R001",
+        "Retailer_Name": "Sharma Traders",
+        "City": "Jaipur",
+        "State": "Rajasthan",
+        "Preferred_Language": "Hindi",
+        "Outlet_Type": "Kirana",
+        "Retailer_Segment": "Low",
+        "Distributor_ID": "D001",
+        "Synthetic_Contact_ID": "TEST-0001",
+        "Estimated_Monthly_Sales_INR": 34144
+      },
+      "draft_order": [],
+      "order_value_inr": 0.0,
+      "confirmed_order": null,
+      "flags": {}
+    }
+  }
+]

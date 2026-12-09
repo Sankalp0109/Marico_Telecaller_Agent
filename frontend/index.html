@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Marico AI Telecalling Agent</title>
+<link rel="icon" href="assets/marico-logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" />
+<link rel="stylesheet" href="style.css?v=14" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="assets/marico-logo.png" alt="Marico" class="brand-logo" />
+      <h1>AI Telecalling Agent</h1>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="demo">Browser Demo</button>
+      <button class="tab-btn" data-tab="real">Real Phone Call</button>
+      <button class="tab-btn" data-tab="smart">Smart Dialer</button>
+      <button class="tab-btn" data-tab="traders">Traders</button>
+      <button class="tab-btn" data-tab="cost">Cost Dashboard</button>
+      <button class="tab-btn" data-tab="outcomes">Call Outcomes</button>
+    </nav>
+  </header>
+
+  <div id="tab-demo" class="tab-panel active">
+    <main>
+      <section class="panel setup">
+        <h2>1. Place the call</h2>
+        <label>Retailer</label>
+        <select id="retailerSelect"></select>
+
+        <label>AI model <span class="muted small">(default is fine -- only change this if comparing models)</span></label>
+        <select id="modelSelect"></select>
+
+        <label>Agent voice gender</label>
+        <select id="genderSelect">
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select>
+
+        <label>Agent voice</label>
+        <select id="voiceSelect"></select>
+
+        <button id="startCallBtn">Start Call</button>
+        <button id="endCallBtn" disabled>End Call</button>
+        <div id="callStatus" class="muted">No active call.</div>
+
+        <h2>Quick scenario inject <span class="muted small">(for live testing)</span></h2>
+        <select id="scenarioSelect"></select>
+        <button id="injectScenarioBtn">Say this</button>
+      </section>
+
+      <section class="panel conversation">
+        <h2>2. Conversation</h2>
+        <div id="transcript"></div>
+
+        <div class="turn-controls">
+          <button id="micBtn" disabled>🎙️ Hold to talk</button>
+          <span id="recIndicator" class="muted"></span>
+        </div>
+        <div class="turn-controls">
+          <input id="textInput" type="text" placeholder="...or type the retailer's reply" disabled />
+          <button id="sendTextBtn" disabled>Send</button>
+        </div>
+      </section>
+
+      <section class="panel state">
+        <h2>3. Live call state</h2>
+        <h3>Draft order</h3>
+        <table id="orderTable">
+          <thead><tr><th>SKU</th><th>Product</th><th>Qty</th><th>Unit ₹</th><th>Line ₹</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="orderTotal" class="muted"></div>
+
+        <h3>Confirmed order</h3>
+        <pre id="confirmedOrder" class="muted">—</pre>
+
+        <h3>Flags / events</h3>
+        <pre id="flags" class="muted">—</pre>
+      </section>
+    </main>
+  </div>
+
+  <div id="tab-real" class="tab-panel">
+    <main>
+      <section class="panel setup">
+        <h2>1. Place a real phone call</h2>
+        <label>Retailer</label>
+        <select id="realRetailerSelect"></select>
+
+        <label>Phone number to dial <span class="muted small">(your own phone, to test the real call — E.164 format)</span></label>
+        <input id="realPhoneNumber" type="tel" placeholder="+91XXXXXXXXXX" list="recentNumbers" autocomplete="tel" />
+        <datalist id="recentNumbers"></datalist>
+
+        <label>Agent voice gender</label>
+        <select id="realGenderSelect">
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select>
+        <div class="muted small" style="margin-top:-4px; margin-bottom:8px;">
+          Real calls use Twilio's own built-in voice, not our Sarvam/Azure
+          voice -- gender picks between Twilio's available voices per
+          language; there's no separate named-speaker choice here.
+        </div>
+
+        <button id="realCallBtn">Call</button>
+        <button id="realEndCallBtn" disabled>End Call</button>
+        <div id="realCallStatus" class="muted">No active call.</div>
+        <div class="muted small" style="margin-top:8px">
+          This places a real outbound call via Twilio. The conversation happens
+          over the phone itself, not in this browser -- this panel polls the
+          server every few seconds and shows what was actually said as the
+          call progresses.
+        </div>
+      </section>
+
+      <section class="panel conversation">
+        <h2>2. Live transcript <span class="muted small">(polled from the call in progress)</span></h2>
+        <div id="realTranscript"></div>
+      </section>
+
+      <section class="panel state">
+        <h2>3. Live call state</h2>
+        <h3>Draft order</h3>
+        <table id="realOrderTable">
+          <thead><tr><th>SKU</th><th>Product</th><th>Qty</th><th>Unit ₹</th><th>Line ₹</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="realOrderTotal" class="muted"></div>
+
+        <h3>Confirmed order</h3>
+        <pre id="realConfirmedOrder" class="muted">—</pre>
+
+        <h3>Flags / events</h3>
+        <pre id="realFlags" class="muted">—</pre>
+      </section>
+    </main>
+  </div>
+
+  <div id="tab-smart" class="tab-panel">
+    <main>
+      <section class="panel setup">
+        <h2>1. Who to call next</h2>
+        <div class="muted small">
+          Ranked by the "when to call" recommender -- how overdue each
+          retailer is for their typical reorder cycle (see
+          docs/C_business_logic.md). Picking a card below starts a simulated
+          call to that retailer, same as the Browser Demo tab, just with the
+          retailer chosen for you instead of picked manually.
+        </div>
+
+        <label>Agent voice gender</label>
+        <select id="smartGenderSelect">
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select>
+
+        <label>Agent voice</label>
+        <select id="smartVoiceSelect"></select>
+
+        <button id="smartRefreshBtn">Refresh ranking</button>
+        <button id="smartEndCallBtn" disabled>End Call</button>
+        <div class="muted small">Click a card to see why it's recommended.</div>
+        <div id="smartCandidates"></div>
+      </section>
+
+      <section class="panel conversation">
+        <h2>2. Conversation</h2>
+        <div id="smartCallingStatus" class="muted"></div>
+        <div id="smartTranscript"></div>
+
+        <div class="turn-controls">
+          <button id="smartMicBtn" disabled>🎙️ Hold to talk</button>
+          <span id="smartRecIndicator" class="muted"></span>
+        </div>
+        <div class="turn-controls">
+          <input id="smartTextInput" type="text" placeholder="...or type the retailer's reply" disabled />
+          <button id="smartSendTextBtn" disabled>Send</button>
+        </div>
+      </section>
+
+      <section class="panel state">
+        <h2>3. Live call state</h2>
+        <h3>Draft order</h3>
+        <table id="smartOrderTable">
+          <thead><tr><th>SKU</th><th>Product</th><th>Qty</th><th>Unit ₹</th><th>Line ₹</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="smartOrderTotal" class="muted"></div>
+
+        <h3>Confirmed order</h3>
+        <pre id="smartConfirmedOrder" class="muted">—</pre>
+
+        <h3>Flags / events</h3>
+        <pre id="smartFlags" class="muted">—</pre>
+      </section>
+    </main>
+  </div>
+
+  <div id="tab-traders" class="tab-panel">
+    <main class="cost-main">
+      <section class="panel cost-panel">
+        <h2>All traders</h2>
+        <div id="tradersTable"></div>
+      </section>
+
+      <section class="panel cost-panel sticky-panel">
+        <h2>Trader detail</h2>
+        <div id="traderDetail" class="muted small">Pick a trader on the left to see their purchase history, call history and what the recommender would suggest for them.</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tab-cost" class="tab-panel">
+    <main class="cost-main">
+      <section class="panel cost-panel">
+        <h2>Cost report</h2>
+        <div id="costTiles" class="tiles"></div>
+
+        <h3>Prediction</h3>
+        <div class="predict-row">
+          <label for="predictCallsPerDay">Calls / day</label>
+          <input id="predictCallsPerDay" type="number" min="1" step="1" value="500000" />
+        </div>
+        <div id="predictTiles" class="tiles"></div>
+
+        <h3 id="costBarsHeading">Cost per trader</h3>
+        <div id="costBars" class="chart"></div>
+      </section>
+
+      <section class="panel cost-panel">
+        <h2>Live sessions</h2>
+        <div id="liveSessionsTable"></div>
+
+        <h3>Chat</h3>
+        <div id="sessionChatViewer" class="muted">No session selected.</div>
+      </section>
+    </main>
+  </div>
+
+  <div id="tab-outcomes" class="tab-panel">
+    <main class="cost-main">
+      <section class="panel cost-panel">
+        <h2>Call outcomes</h2>
+        <div id="outcomesLiveTiles" class="tiles"></div>
+        <h3>Outcome breakdown</h3>
+        <div id="outcomesLiveBars" class="chart"></div>
+
+        <h3>Recent sessions</h3>
+        <div id="outcomesLiveTable"></div>
+      </section>
+
+      <section class="panel cost-panel">
+        <h3>Chat</h3>
+        <div id="outcomesChatViewer" class="muted">No session selected.</div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js?v=12"></script>
+</body>
+</html>
