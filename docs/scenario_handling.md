@@ -8,7 +8,7 @@ Each row below is not just a conversational design intent. It is backed by a spe
 python -m backend.condition_tests
 ```
 
-Full pass/fail detail and the agent's actual output for each run is in `docs/condition_tests_report.md` (gpt-oss-120b baseline) and `docs/condition_tests_report_sarvam105b.md` (Sarvam-105b, run against the same seven conditions). Both passed 7/7.
+Full pass/fail detail and the agent's actual output is in [docs/condition_tests_report.md](condition_tests_report.md) — run three times across two models (gpt-oss-120b twice, Sarvam-105b once) specifically to check repeatability, not just a single pass.
 
 ## 1. Retailer switches from Hindi to English — Multilingual adaptability
 

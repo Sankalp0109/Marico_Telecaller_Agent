@@ -37,11 +37,39 @@ function stopCurrentAudio() {
   }
 }
 
-function playAudioB64(audioB64) {
+function playAudioB64(audioB64, onEnded) {
   stopCurrentAudio();
-  if (!audioB64) return;
+  if (!audioB64) {
+    if (onEnded) onEnded();
+    return;
+  }
   currentAudio = new Audio(`data:audio/wav;base64,${audioB64}`);
+  if (onEnded) currentAudio.addEventListener("ended", onEnded);
   currentAudio.play();
+}
+
+function formatConfirmedOrder(order) {
+  const lines = order.items
+    .map(l => `  - ${l.product_name} (${l.pack_size}) x ${l.quantity} -- ₹${l.line_value_inr}`)
+    .join("\n");
+  return (
+    `Order ${order.order_id} -- ${order.confirmation_status}\n` +
+    `Placed: ${new Date(order.created_at).toLocaleString()}\n` +
+    `Items:\n${lines}\n` +
+    `Total: ₹${order.order_value_inr.toFixed(2)}`
+  );
+}
+
+function formatFlags(flags) {
+  const lines = [];
+  if (flags.do_not_call) lines.push("Do-not-call requested by retailer");
+  if (flags.callback) lines.push(`Callback requested: ${flags.callback.preferred_window}`);
+  if (flags.complaint) lines.push(`Complaint logged: ${flags.complaint}`);
+  if (flags.escalation) lines.push(`Escalated to human: ${flags.escalation}`);
+  if (flags.events) {
+    for (const ev of flags.events) lines.push(`Event (${ev.event_type}): ${ev.detail}`);
+  }
+  return lines.join("\n");
 }
 
 function renderStateInto(els, state) {
@@ -49,8 +77,8 @@ function renderStateInto(els, state) {
     .map(l => `<tr><td>${l.sku_id}</td><td>${l.product_name} (${l.pack_size})</td><td>${l.quantity}</td><td>${l.unit_price_inr}</td><td>${l.line_value_inr}</td></tr>`)
     .join("");
   els.orderTotal.textContent = `Order value: ₹${state.order_value_inr.toFixed(2)}`;
-  els.confirmedOrderEl.textContent = state.confirmed_order ? JSON.stringify(state.confirmed_order, null, 2) : "—";
-  els.flagsEl.textContent = Object.keys(state.flags).length ? JSON.stringify(state.flags, null, 2) : "—";
+  els.confirmedOrderEl.textContent = state.confirmed_order ? formatConfirmedOrder(state.confirmed_order) : "—";
+  els.flagsEl.textContent = Object.keys(state.flags).length ? formatFlags(state.flags) : "—";
 }
 
 // ---- Shared chat widget ------------------------------------------------
@@ -78,6 +106,13 @@ function createChatWidget(ids) {
   // Demo and Smart Dialer tabs can each hold independent mic state rather
   // than silently sharing (and corrupting) one global recording session.
   let audioContext, mediaStream, processorNode, sourceNode, pcmChunks, sampleRate;
+  // Voice-activity state: once the agent finishes a turn, the mic opens on
+  // its own and closes itself again once the retailer stops talking --
+  // there is no push-to-talk button to tell it when to listen or when to stop.
+  let hasSpoken, lastVoiceAt, recordingStartedAt;
+  const SPEECH_RMS_THRESHOLD = 0.01; // above this, the chunk counts as speech, not background noise
+  const SILENCE_HANGUP_MS = 1200;    // this much quiet after speech was heard ends the turn
+  const MAX_TURN_MS = 30000;         // safety cap so a stuck mic can't listen forever
 
   function addMessage(role, text, meta) {
     const div = document.createElement("div");
@@ -104,10 +139,9 @@ function createChatWidget(ids) {
     sessionId = data.session_id;
     addMessage("agent", data.assistant_text, "Agent");
     renderStateInto(stateEls, data.state);
-    playAudioB64(data.assistant_audio_b64);
-    micBtn.disabled = false;
     textInputEl.disabled = false;
     sendTextBtn.disabled = false;
+    playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
     return data;
   }
 
@@ -124,27 +158,48 @@ function createChatWidget(ids) {
     const data = await res.json();
     addMessage("agent", data.assistant_text, "Agent");
     renderStateInto(stateEls, data.state);
-    playAudioB64(data.assistant_audio_b64);
+    playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
   }
   sendTextBtn.addEventListener("click", sendText);
   textInputEl.addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
 
   async function startRecording() {
-    stopCurrentAudio(); // barge-in: cut the agent's voice the moment the retailer starts talking
+    stopCurrentAudio(); // safety: never record while the agent's own voice is still playing
     mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
     sampleRate = audioContext.sampleRate;
     sourceNode = audioContext.createMediaStreamSource(mediaStream);
     processorNode = audioContext.createScriptProcessor(4096, 1, 1);
     pcmChunks = [];
+    hasSpoken = false;
+    recordingStartedAt = Date.now();
+    lastVoiceAt = recordingStartedAt;
     processorNode.onaudioprocess = e => {
-      pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      const chunk = new Float32Array(e.inputBuffer.getChannelData(0));
+      pcmChunks.push(chunk);
+      let sumSquares = 0;
+      for (let i = 0; i < chunk.length; i++) sumSquares += chunk[i] * chunk[i];
+      const chunkRms = Math.sqrt(sumSquares / chunk.length);
+      const now = Date.now();
+      if (chunkRms > SPEECH_RMS_THRESHOLD) {
+        hasSpoken = true;
+        lastVoiceAt = now;
+        micBtn.classList.remove("listening");
+        micBtn.classList.add("recording");
+        micBtn.textContent = "🔴 Listening...";
+      }
+      if (hasSpoken && now - lastVoiceAt > SILENCE_HANGUP_MS) {
+        stopRecordingAndSend();
+      } else if (now - recordingStartedAt > MAX_TURN_MS) {
+        stopRecordingAndSend();
+      }
     };
     sourceNode.connect(processorNode);
     processorNode.connect(audioContext.destination);
-    micBtn.classList.add("recording");
-    micBtn.textContent = "🔴 Recording... release to send";
-    recIndicator.textContent = "listening";
+    micBtn.classList.remove("recording", "processing");
+    micBtn.classList.add("listening");
+    micBtn.textContent = "👂 Listening for your reply...";
+    recIndicator.textContent = "";
   }
 
   function encodeWav(chunks, rate) {
@@ -178,18 +233,30 @@ function createChatWidget(ids) {
     return new Blob([buffer], { type: "audio/wav" });
   }
 
+  // Reopens the mic after a turn that didn't produce anything worth sending
+  // (too short / no real signal) -- there's no button left for the retailer
+  // to press again, so the widget has to re-arm listening itself.
+  function relisten(delayMs = 400) {
+    setTimeout(() => { if (sessionId) startRecording(); }, delayMs);
+  }
+
   async function stopRecordingAndSend() {
+    if (!processorNode) return; // re-entrancy guard: onaudioprocess can fire again before cleanup finishes
+    processorNode.onaudioprocess = null;
     processorNode.disconnect();
     sourceNode.disconnect();
     mediaStream.getTracks().forEach(t => t.stop());
-    micBtn.classList.remove("recording");
-    micBtn.textContent = "🎙️ Hold to talk";
+    processorNode = null;
+    micBtn.classList.remove("listening", "recording");
+    micBtn.classList.add("processing");
+    micBtn.textContent = "⏳ Processing...";
     recIndicator.textContent = "transcribing...";
 
     const totalSamples = pcmChunks.reduce((a, c) => a + c.length, 0);
     const durationSec = totalSamples / sampleRate;
     if (durationSec < 0.4) {
-      recIndicator.textContent = "Too short -- hold the button down while speaking, then release.";
+      recIndicator.textContent = "Didn't catch anything -- listening again.";
+      relisten();
       return;
     }
 
@@ -201,8 +268,9 @@ function createChatWidget(ids) {
     for (const chunk of pcmChunks) for (let i = 0; i < chunk.length; i++) sumSquares += chunk[i] * chunk[i];
     const rms = Math.sqrt(sumSquares / totalSamples);
     console.log(`[mic] duration=${durationSec.toFixed(2)}s rms=${rms.toFixed(6)}`);
-    if (rms < 0.001) {
-      recIndicator.textContent = `Mic captured silence (rms=${rms.toFixed(6)}) -- check System Settings > Privacy & Security > Microphone for this browser, and check the OS input volume/device.`;
+    if (!hasSpoken || rms < 0.001) {
+      recIndicator.textContent = `Mic captured silence (rms=${rms.toFixed(6)}) -- check System Settings > Privacy & Security > Microphone for this browser, and check the OS input volume/device. Listening again.`;
+      relisten();
       return;
     }
 
@@ -217,22 +285,28 @@ function createChatWidget(ids) {
       addMessage("retailer", data.transcript, `Retailer (voice, ${data.detected_language})`);
       addMessage("agent", data.assistant_text, "Agent");
       renderStateInto(stateEls, data.state);
-      playAudioB64(data.assistant_audio_b64);
       recIndicator.textContent = data.assistant_audio_b64 ? "" : "(voice reply unavailable, text only)";
+      playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
     } catch (e) {
+      micBtn.classList.remove("processing");
       recIndicator.textContent = `error: ${e.message}`;
     }
   }
-
-  micBtn.addEventListener("mousedown", startRecording);
-  micBtn.addEventListener("mouseup", stopRecordingAndSend);
-  micBtn.addEventListener("mouseleave", () => { if (micBtn.classList.contains("recording")) stopRecordingAndSend(); });
 
   async function endCall() {
     stopCurrentAudio();
     const endingSessionId = sessionId;
     sessionId = null;
-    micBtn.disabled = true;
+    if (processorNode) {
+      // Tear down a still-open mic without sending its (now orphaned) audio.
+      processorNode.onaudioprocess = null;
+      processorNode.disconnect();
+      sourceNode.disconnect();
+      mediaStream.getTracks().forEach(t => t.stop());
+      processorNode = null;
+    }
+    micBtn.classList.remove("listening", "recording", "processing");
+    micBtn.textContent = "🎙️ Mic (waiting for call to start)";
     textInputEl.disabled = true;
     sendTextBtn.disabled = true;
     if (endingSessionId) {
@@ -315,67 +389,35 @@ async function loadSmartCandidates() {
     });
   });
   smartCandidatesEl.querySelectorAll(".candidate-card").forEach((card, i) => {
-    card.addEventListener("click", () => toggleSmartCarousel(card, candidates[i]));
+    card.addEventListener("click", () => toggleSmartInsights(card, candidates[i]));
   });
 }
 
-// One slide per product (purchase history / recommended / cross-sell),
-// tagged by category -- a literal carousel, opened right under the card
-// that was clicked, instead of a separate panel elsewhere on the page.
-function buildCarouselSlides(insights) {
-  const slides = [];
-  insights.purchase_history.slice(0, 5).forEach(h => slides.push({
-    tag: "History",
-    title: `${h.Product_Name} (${h.Pack_Size})`,
-    lines: [`Last ordered ${h.Last_Order_Quantity_Units} ${h.Selling_Unit}, ${h.Days_Since_Last_Order}d ago`, `Averages ${h.Average_Monthly_Quantity_Units}/month`],
-  }));
-  insights.recommendations.forEach(r => slides.push({
-    tag: "Recommended", title: `${r.Product_Name} (${r.Pack_Size})`, lines: [r.why],
-  }));
-  insights.cross_sell.forEach(r => slides.push({
-    tag: "Cross-sell", title: `${r.Product_Name} (${r.Pack_Size})`, lines: [r.why],
-  }));
-  return slides;
-}
+const smartInsightsEl = document.getElementById("smartInsights");
 
-function carouselHtml(slides) {
-  if (!slides.length) return '<div class="muted small">No purchase history or recommendations for this retailer.</div>';
-  return `
-    <button class="carousel-nav prev" aria-label="Previous">‹</button>
-    <div class="carousel-track">
-      ${slides.map(s => `
-        <div class="carousel-slide">
-          <div class="carousel-tag ${s.tag.toLowerCase().replace("-", "")}">${s.tag}</div>
-          <div class="carousel-title">${s.title}</div>
-          ${s.lines.map(l => `<div class="carousel-line">${l}</div>`).join("")}
-        </div>
-      `).join("")}
-    </div>
-    <button class="carousel-nav next" aria-label="Next">›</button>
-  `;
-}
-
-async function toggleSmartCarousel(card, candidate) {
-  const next = card.nextElementSibling;
-  const alreadyOpenHere = next && next.classList.contains("carousel-container") && next.dataset.retailer === candidate.Retailer_ID;
-  smartCandidatesEl.querySelectorAll(".carousel-container").forEach(el => el.remove());
+// A shared detail panel below the candidate list, same treatment as the
+// Traders tab's detail view (renderRetailerInsights), instead of a
+// horizontal carousel squeezed under each card.
+async function toggleSmartInsights(card, candidate) {
+  const alreadySelected = card.classList.contains("selected");
   document.querySelectorAll(".candidate-card").forEach(c => c.classList.remove("selected"));
-  if (alreadyOpenHere) return; // clicking an open card's own carousel closes it
+  if (alreadySelected) {
+    smartInsightsEl.innerHTML = "Click a candidate above to see their purchase history and what the recommender would suggest for them.";
+    smartInsightsEl.className = "muted small";
+    return;
+  }
 
   card.classList.add("selected");
-  const wrap = document.createElement("div");
-  wrap.className = "carousel-container";
-  wrap.dataset.retailer = candidate.Retailer_ID;
-  wrap.innerHTML = '<div class="muted small">Loading...</div>';
-  card.insertAdjacentElement("afterend", wrap);
+  smartInsightsEl.className = "";
+  smartInsightsEl.innerHTML = '<div class="muted small">Loading...</div>';
   try {
     const insights = await fetch(`${API}/api/retailers/${candidate.Retailer_ID}/insights`).then(r => r.json());
-    wrap.innerHTML = carouselHtml(buildCarouselSlides(insights));
-    const track = wrap.querySelector(".carousel-track");
-    wrap.querySelector(".carousel-nav.prev")?.addEventListener("click", () => track.scrollBy({ left: -200, behavior: "smooth" }));
-    wrap.querySelector(".carousel-nav.next")?.addEventListener("click", () => track.scrollBy({ left: 200, behavior: "smooth" }));
+    smartInsightsEl.innerHTML = `<h3>${candidate.Retailer_Name} <span class="muted small">(${candidate.City})</span></h3>`;
+    const body = document.createElement("div");
+    renderRetailerInsights(body, insights, { showPurchaseHistory: false });
+    smartInsightsEl.appendChild(body);
   } catch (e) {
-    wrap.innerHTML = `<div class="muted small">Failed to load: ${e.message}</div>`;
+    smartInsightsEl.innerHTML = `<div class="muted small">Failed to load: ${e.message}</div>`;
   }
 }
 
@@ -546,7 +588,6 @@ const predictTilesEl = document.getElementById("predictTiles");
 const predictCallsPerDayEl = document.getElementById("predictCallsPerDay");
 const costBarsEl = document.getElementById("costBars");
 const liveSessionsTableEl = document.getElementById("liveSessionsTable");
-const sessionChatViewerEl = document.getElementById("sessionChatViewer");
 
 let lastCostReport = null;
 
@@ -670,20 +711,16 @@ async function loadCostReport(retailerId = null) {
   } else {
     liveSessionsTableEl.innerHTML = [
       backRow,
-      '<div class="live-session-row header"><span>Call</span><span>Turns</span><span>LLM $</span><span>+Speech $</span><span></span></div>',
+      '<div class="live-session-row header"><span>Call</span><span>Turns</span><span>LLM $</span><span>+Speech $</span></div>',
       ...live.sessions.map(s => `
         <div class="live-session-row">
           ${callLabel(s)}
           <span>${s.turns}</span>
           <span>$${s.cost_usd.toFixed(5)}</span>
           <span title="LLM + measured TTS chars + estimated STT">$${s.all_in_cost_usd.toFixed(5)}</span>
-          <button class="view-chat-btn" data-session="${s.session_id}">View chat</button>
         </div>
       `),
     ].join("");
-    liveSessionsTableEl.querySelectorAll(".view-chat-btn").forEach(btn => {
-      btn.addEventListener("click", () => viewSessionChat(btn.dataset.session, sessionChatViewerEl));
-    });
   }
   liveSessionsTableEl.querySelector(".back-to-all-btn").addEventListener("click", () => loadCostReport(null));
 }
@@ -799,9 +836,10 @@ document.querySelector('.tab-btn[data-tab="outcomes"]').addEventListener("click"
 // Traders tab (browsing any trader, called or not) -- same "why" the
 // recommender/cross-sell engine actually used (see main.py's
 // /api/retailers/{id}/insights), not just the bare product list.
-function renderRetailerInsights(container, insights) {
+function renderRetailerInsights(container, insights, { showPurchaseHistory = true } = {}) {
   const ph = insights.purchase_history.slice(0, 8);
   container.innerHTML = `
+    ${showPurchaseHistory ? `
     <h4>Purchase history</h4>
     ${ph.length ? `
       <div class="insights-row header"><span>Product</span><span>Last order</span><span>Avg/mo</span><span>Days since</span></div>
@@ -814,6 +852,7 @@ function renderRetailerInsights(container, insights) {
         </div>
       `).join("")}
     ` : '<div class="muted small">No purchase history on file.</div>'}
+    ` : ""}
 
     <h4>Recommended for this call <span class="muted small">(why)</span></h4>
     ${insights.recommendations.length ? `
@@ -949,7 +988,7 @@ async function init() {
 }
 
 // Shared by every gender/voice <select> pair (Demo and Smart Dialer tabs use
-// our own named Sarvam/Azure voices; the Real Phone Call tab only exposes
+// our own named Sarvam voices; the Real Phone Call tab only exposes
 // gender, since Twilio's <Say> has no equivalent named-speaker catalogue).
 function renderVoiceOptions(genderEl, voiceEl) {
   const speakers = voiceCatalog[genderEl.value] || [];

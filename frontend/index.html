@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" />
-<link rel="stylesheet" href="style.css?v=14" />
+<link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <header>
@@ -17,11 +17,11 @@
     </div>
     <nav class="tabs">
       <button class="tab-btn active" data-tab="demo">Browser Demo</button>
-      <button class="tab-btn" data-tab="real">Real Phone Call</button>
       <button class="tab-btn" data-tab="smart">Smart Dialer</button>
       <button class="tab-btn" data-tab="traders">Traders</button>
       <button class="tab-btn" data-tab="cost">Cost Dashboard</button>
       <button class="tab-btn" data-tab="outcomes">Call Outcomes</button>
+      <button class="tab-btn" data-tab="real">Real Phone Call</button>
     </nav>
   </header>
 
@@ -32,7 +32,7 @@
         <label>Retailer</label>
         <select id="retailerSelect"></select>
 
-        <label>AI model <span class="muted small">(default is fine -- only change this if comparing models)</span></label>
+        <label>AI model</label>
         <select id="modelSelect"></select>
 
         <label>Agent voice gender</label>
@@ -58,7 +58,7 @@
         <div id="transcript"></div>
 
         <div class="turn-controls">
-          <button id="micBtn" disabled>🎙️ Hold to talk</button>
+          <span id="micBtn" class="mic-status">🎙️ Mic (waiting for call to start)</span>
           <span id="recIndicator" class="muted"></span>
         </div>
         <div class="turn-controls">
@@ -89,25 +89,35 @@
     <main>
       <section class="panel setup">
         <h2>1. Place a real phone call</h2>
+        <div class="muted small" style="margin-bottom:12px; padding:10px; border:1px solid #e0c178; background:#fdf6e3; border-radius:6px;">
+          <strong>Disabled in this deployment.</strong> This build's Twilio
+          account is a trial account, which can only dial phone numbers
+          verified under Twilio's own Verified Caller IDs -- it can't place a
+          call to an arbitrary number. The feature itself (and
+          `backend/telephony.py`'s real outbound-calling path) is fully
+          working and has been proven live end-to-end during development;
+          it's disabled here and demoed live, in person, against a verified
+          number instead.
+        </div>
         <label>Retailer</label>
-        <select id="realRetailerSelect"></select>
+        <select id="realRetailerSelect" disabled></select>
 
         <label>Phone number to dial <span class="muted small">(your own phone, to test the real call — E.164 format)</span></label>
-        <input id="realPhoneNumber" type="tel" placeholder="+91XXXXXXXXXX" list="recentNumbers" autocomplete="tel" />
+        <input id="realPhoneNumber" type="tel" placeholder="+91XXXXXXXXXX" list="recentNumbers" autocomplete="tel" disabled />
         <datalist id="recentNumbers"></datalist>
 
         <label>Agent voice gender</label>
-        <select id="realGenderSelect">
+        <select id="realGenderSelect" disabled>
           <option value="female">Female</option>
           <option value="male">Male</option>
         </select>
         <div class="muted small" style="margin-top:-4px; margin-bottom:8px;">
-          Real calls use Twilio's own built-in voice, not our Sarvam/Azure
+          Real calls use Twilio's own built-in voice, not our Sarvam
           voice -- gender picks between Twilio's available voices per
           language; there's no separate named-speaker choice here.
         </div>
 
-        <button id="realCallBtn">Call</button>
+        <button id="realCallBtn" disabled title="Disabled in this deployment -- see note above">Call</button>
         <button id="realEndCallBtn" disabled>End Call</button>
         <div id="realCallStatus" class="muted">No active call.</div>
         <div class="muted small" style="margin-top:8px">
@@ -166,6 +176,7 @@
         <button id="smartEndCallBtn" disabled>End Call</button>
         <div class="muted small">Click a card to see why it's recommended.</div>
         <div id="smartCandidates"></div>
+        <div id="smartInsights" class="muted small">Click a candidate above to see their purchase history and what the recommender would suggest for them.</div>
       </section>
 
       <section class="panel conversation">
@@ -174,7 +185,7 @@
         <div id="smartTranscript"></div>
 
         <div class="turn-controls">
-          <button id="smartMicBtn" disabled>🎙️ Hold to talk</button>
+          <span id="smartMicBtn" class="mic-status">🎙️ Mic (waiting for call to start)</span>
           <span id="smartRecIndicator" class="muted"></span>
         </div>
         <div class="turn-controls">
@@ -235,9 +246,7 @@
       <section class="panel cost-panel">
         <h2>Live sessions</h2>
         <div id="liveSessionsTable"></div>
-
-        <h3>Chat</h3>
-        <div id="sessionChatViewer" class="muted">No session selected.</div>
+        <div class="muted small">To read a call's chat transcript, see the Call Outcomes tab.</div>
       </section>
     </main>
   </div>
@@ -261,6 +270,6 @@
     </main>
   </div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
