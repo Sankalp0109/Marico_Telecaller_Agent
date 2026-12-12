@@ -24,12 +24,19 @@ does not need a pre-specified candidate-language list, which is simpler and
 handles a mid-call language switch to *any* supported language, not just a
 pre-guessed pair.
 """
+import json
 import tempfile
 from dataclasses import dataclass
 
 from . import config
 
 log = config.get_logger(__name__)
+
+# Below this language-detection confidence, main.py tags the turn as
+# low-confidence so the agent reads back what it understood and gets
+# explicit confirmation before acting on it, rather than silently trusting
+# a possibly-misheard transcript (see agent.py's system prompt rule on this).
+LOW_CONFIDENCE_THRESHOLD = 0.6
 
 
 class SpeechProviderError(Exception):
@@ -42,14 +49,56 @@ class TranscriptionResult:
     text: str
     detected_language: str  # our label, e.g. "Hindi" / "English"
     locale: str  # provider-native code, e.g. "hi-IN"
+    # Sarvam's own language-detection confidence (0.0-1.0); only present
+    # when no language_code was forced on the request, which is the case
+    # here since we always let Sarvam auto-detect. Sarvam does not expose a
+    # separate per-word/per-utterance transcription-confidence score as of
+    # this build (confirmed against its current API docs) -- this is the
+    # only confidence signal actually available to act on.
+    language_confidence: float | None = None
+
+    @property
+    def is_low_confidence(self) -> bool:
+        return self.language_confidence is not None and self.language_confidence < LOW_CONFIDENCE_THRESHOLD
 
 
 class SarvamProvider:
     """Sarvam Saaras (STT) + Bulbul (TTS) via REST. One API key for both."""
 
     BASE_URL = "https://api.sarvam.ai"
-    STT_MODEL = "saaras:v3"
+    # v4, not the legacy v3 -- confirmed against Sarvam's current API docs
+    # that `keyterms` (custom-vocabulary biasing, see KEYTERMS below) is
+    # only supported on saaras:v4; v3 silently ignores it.
+    STT_MODEL = "saaras:v4"
     TTS_MODEL = "bulbul:v3"
+    # Domain vocabulary to bias STT recognition toward -- the Marico brand/
+    # product names in the supplied catalogue, which a generic speech model
+    # has no reason to favour over a phonetically similar everyday word.
+    # Sarvam's docs are explicit that these bias recognition, they don't
+    # guarantee it; capped by Sarvam at 50 terms of <=64 chars each, well
+    # under both limits here.
+    # Brands, full product names, and pack sizes pulled directly from the
+    # supplied product catalogue (`SELECT DISTINCT Brand/Product_Name/
+    # Pack_Size FROM products`) -- not guessed -- plus a short tail of
+    # General-Trade/distribution-domain terms a retailer is likely to use
+    # on this kind of call (scheme/credit/carton language) that a
+    # general-purpose speech model has no reason to otherwise favour.
+    # 42 terms total, each well under Sarvam's 64-char/50-term caps.
+    KEYTERMS = [
+        # Brands (5)
+        "Parachute", "Saffola", "Livon", "Set Wet", "Nihar",
+        # Full product names (14)
+        "Livon Serum", "Nihar Naturals Coconut Oil", "Parachute Advansed Aloe Vera",
+        "Parachute Advansed Jasmine", "Parachute Coconut Oil", "Parachute Hair Cream",
+        "Saffola Active", "Saffola Gold", "Saffola Honey", "Saffola Masala Oats",
+        "Saffola Oats", "Saffola Peanut Butter", "Set Wet Deodorant", "Set Wet Hair Gel",
+        # Pack sizes (13)
+        "1 kg", "1 litre", "100 g", "100 ml", "150 ml", "200 ml", "250 g",
+        "340 g", "40 g", "5 litre", "50 ml", "500 g", "500 ml",
+        # General-Trade/distribution domain terms (10)
+        "Marico", "General Trade", "distributor", "stockist", "carton",
+        "dozen", "MRP", "scheme", "credit", "replenishment",
+    ]
     # Confirmed against docs.sarvam.ai's bulbul:v3 voice gallery. Bulbul
     # defaults to "shubh" (male) if no speaker is given, so the agent's
     # persona gender (see agent.py's LANGUAGE rule on gendered verb forms)
@@ -94,7 +143,11 @@ class SarvamProvider:
                     f"{self.BASE_URL}/speech-to-text",
                     headers=self._headers,
                     files={"file": ("audio.wav", f, "audio/wav")},
-                    data={"model": self.STT_MODEL, "mode": "transcribe"},
+                    data={
+                        "model": self.STT_MODEL,
+                        "mode": "transcribe",
+                        "keyterms": json.dumps(self.KEYTERMS),
+                    },
                     timeout=30,
                 )
         except self._requests.RequestException as e:
@@ -105,7 +158,12 @@ class SarvamProvider:
         body = resp.json()
         locale = body.get("language_code") or self.LANGUAGE_CODES.get(retailer_preferred_language, "hi-IN")
         label = self.LABELS_BY_CODE.get(locale, retailer_preferred_language)
-        return TranscriptionResult(text=body.get("transcript", ""), detected_language=label, locale=locale)
+        return TranscriptionResult(
+            text=body.get("transcript", ""),
+            detected_language=label,
+            locale=locale,
+            language_confidence=body.get("language_probability"),
+        )
 
     def synthesize(self, text: str, language_label: str, speaker: str | None = None, gender: str = "female") -> bytes:
         import base64

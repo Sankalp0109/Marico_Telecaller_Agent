@@ -291,11 +291,16 @@ async def send_voice(session_id: str, file: UploadFile = File(...)):
         if not transcription.text:
             raise HTTPException(422, f"Could not transcribe audio ({len(audio_bytes)} bytes received) -- please try again")
 
-        reply_text = agent.handle_message(transcription.text, detected_language=transcription.detected_language)
+        reply_text = agent.handle_message(
+            transcription.text,
+            detected_language=transcription.detected_language,
+            low_confidence=transcription.is_low_confidence,
+        )
 
         return {
             "transcript": transcription.text,
             "detected_language": transcription.detected_language,
+            "language_confidence": transcription.language_confidence,
             "assistant_text": reply_text,
             "assistant_audio_b64": _synthesize_reply_audio(reply_text, agent.retailer, agent.voice_gender, agent.voice_speaker, agent.session_id),
             "state": agent.state_snapshot(),
@@ -328,7 +333,7 @@ def get_transcript(session_id: str):
     turns = []
     for e in observability.read_trace(session_id):
         if e["event_type"] == "user_text" and not e.get("text", "").startswith("[CALL CONNECTED]"):
-            text = re.sub(r"^\[detected_language=[^\]]*\]\s*", "", e["text"])
+            text = re.sub(r"^(\[detected_language=[^\]]*\]\s*|\[transcription_confidence=[^\]]*\]\s*)+", "", e["text"])
             turns.append({"role": "retailer", "text": text})
         elif e["event_type"] == "assistant_text":
             turns.append({"role": "agent", "text": e["text"]})
@@ -466,7 +471,7 @@ async def twilio_gather(request: Request, session_id: str):
     """Twilio calls this with the retailer's transcribed speech after each
     <Gather>. Runs it through the same agent.handle_message as every other
     channel, then either keeps listening or hangs up."""
-    from . import telephony
+    from . import telephony, speech
 
     form = await request.form()
     if not telephony.verify_webhook_request(telephony.gather_webhook_url(session_id), dict(form), request.headers.get("X-Twilio-Signature", "")):
@@ -486,7 +491,13 @@ async def twilio_gather(request: Request, session_id: str):
         if agent.phone_turns > MAX_PHONE_CALL_TURNS:
             reply_text = "I'll follow up with you another time. Thank you, goodbye."
             return Response(content=telephony.twiml_say_and_hangup(reply_text, language, agent.voice_gender), media_type="text/xml")
-        reply_text = agent.handle_message(speech_result, detected_language=telephony.gather_language_label_for(agent.retailer["Preferred_Language"]))
+        twilio_confidence = form.get("Confidence")
+        low_confidence = bool(twilio_confidence) and float(twilio_confidence) < speech.LOW_CONFIDENCE_THRESHOLD
+        reply_text = agent.handle_message(
+            speech_result,
+            detected_language=telephony.gather_language_label_for(agent.retailer["Preferred_Language"]),
+            low_confidence=low_confidence,
+        )
 
     should_hangup = bool(
         agent.session.confirmed_order or agent.session.flags.get("do_not_call") or agent.session.flags.get("escalation")

@@ -63,7 +63,12 @@ quantity that exceeds what's available, and even then say only that you can \
 currently supply at most that many units of that specific item -- never state \
 the raw Available_Stock_Units number as a standalone "current stock level," \
 and never mention stock levels for items the retailer hasn't tried to order \
-at that quantity. recommend_products and cross_sell_candidates already \
+at that quantity. Sequencing matters here: if the retailer has named a SKU \
+but not yet a quantity, your next message must ask how many they want and \
+say nothing about availability -- do not pre-announce a supply cap before \
+they've stated a number. Only bring up the cap afterward, and only if the \
+quantity they then name actually exceeds it; if it doesn't, say nothing \
+about stock at all. recommend_products and cross_sell_candidates already \
 include a Stock_Status for every item they return -- that is enough to decide \
 whether an item is even worth mentioning. Do NOT call check_stock again for \
 each of those items just to merely mention or recommend them; only call \
@@ -160,6 +165,13 @@ than their stated preference, follow that too.
 - Each incoming message may be tagged like [detected_language=Tamil] based \
 on speech recognition -- treat this as a hint, not ground truth; if the \
 message content clearly reads as a different language, trust the content.
+- A message may also be tagged [transcription_confidence=LOW], meaning \
+speech recognition was unsure what the retailer actually said. When you see \
+this tag, do not act on the message yet -- briefly read back your best \
+understanding of it in one short sentence and ask the retailer to confirm or \
+correct it before proceeding, especially if it names a product, quantity, \
+or number. Skip the read-back only if the message is a simple yes/no in \
+context where a misunderstanding would be low-stakes.
 {gender_language_note}
 
 OUTPUT STYLE:
@@ -477,10 +489,12 @@ class MaricoCallAgent:
         self.session.events.append({"type": "user_text", "text": "[CALL CONNECTED] The call has just connected. Open the conversation."})
         return self._run_turn()
 
-    def handle_message(self, user_text: str, detected_language: str | None = None) -> str:
+    def handle_message(self, user_text: str, detected_language: str | None = None, low_confidence: bool = False) -> str:
         tagged = user_text
         if detected_language:
             tagged = f"[detected_language={detected_language}] {user_text}"
+        if low_confidence:
+            tagged = f"[transcription_confidence=LOW] {tagged}"
         self.session.events.append({"type": "user_text", "text": tagged})
         observability.record("user_text", self.session_id, text=tagged)
         return self._run_turn()

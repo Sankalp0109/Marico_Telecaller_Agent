@@ -32,7 +32,7 @@ uvicorn backend.main:app --reload --port 8000
 
 Open `http://127.0.0.1:8000/` for the browser demo. `GROQ`-via-`OPENAI_API_KEY` / `GEMINI_API_KEY` / `SARVAM_API_KEY` (also unlocks the `sarvam-105b` model) — any one configured LLM provider is enough for text mode; voice mode additionally needs `SARVAM_API_KEY` for speech; real outbound calling additionally needs Twilio + a public URL (ngrok for local dev). See `.env.example` for every variable and why each default was chosen.
 
-**Real Phone Call tab:** visible but disabled in the public deploy, with the reason stated directly in the panel. This build's Twilio account is a trial account, which can only dial phone numbers verified under Twilio's own Verified Caller IDs — it can't place a call to an arbitrary number. The tab (and `backend/telephony.py`'s real outbound-calling path) is fully working and was proven live end-to-end during development; it's demoed live, in person, against a verified number.
+**Real Phone Call tab:** live in the public deploy, with the one real constraint stated directly in the panel. This build's Twilio account is a trial account, which can only dial phone numbers verified under Twilio's own Verified Caller IDs — it can't place a call to an arbitrary number. The tab (and `backend/telephony.py`'s real outbound-calling path) is fully working and has been proven live end-to-end against a Twilio-verified number; dialing any other number fails with Twilio's own trial-account error, surfaced directly in the UI.
 
 ## Tabs / UI walkthrough
 

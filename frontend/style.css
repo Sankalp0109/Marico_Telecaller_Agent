@@ -40,6 +40,7 @@ button:disabled { background: #bbb; cursor: not-allowed; }
 .mic-status.listening { background: var(--marico-green-tint); color: #1a6b1a; }
 .mic-status.recording { background: #c23b3b; color: white; }
 .mic-status.processing { background: #e8c25a; color: #5a4300; }
+.mic-status.thinking { background: var(--marico-blue-tint); color: var(--marico-blue); }
 
 .muted { color: #888; font-size: 12px; }
 .small { font-size: 11px; }

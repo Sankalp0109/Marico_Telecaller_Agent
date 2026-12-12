@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" />
-<link rel="stylesheet" href="style.css?v=17" />
+<link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body>
   <header>
@@ -89,43 +89,22 @@
     <main>
       <section class="panel setup">
         <h2>1. Place a real phone call</h2>
-        <div class="muted small" style="margin-bottom:12px; padding:10px; border:1px solid #e0c178; background:#fdf6e3; border-radius:6px;">
-          <strong>Disabled in this deployment.</strong> This build's Twilio
-          account is a trial account, which can only dial phone numbers
-          verified under Twilio's own Verified Caller IDs -- it can't place a
-          call to an arbitrary number. The feature itself (and
-          `backend/telephony.py`'s real outbound-calling path) is fully
-          working and has been proven live end-to-end during development;
-          it's disabled here and demoed live, in person, against a verified
-          number instead.
-        </div>
         <label>Retailer</label>
-        <select id="realRetailerSelect" disabled></select>
+        <select id="realRetailerSelect"></select>
 
-        <label>Phone number to dial <span class="muted small">(your own phone, to test the real call — E.164 format)</span></label>
-        <input id="realPhoneNumber" type="tel" placeholder="+91XXXXXXXXXX" list="recentNumbers" autocomplete="tel" disabled />
+        <label>Phone number to dial</label>
+        <input id="realPhoneNumber" type="tel" placeholder="+91XXXXXXXXXX" list="recentNumbers" autocomplete="tel" />
         <datalist id="recentNumbers"></datalist>
 
         <label>Agent voice gender</label>
-        <select id="realGenderSelect" disabled>
+        <select id="realGenderSelect">
           <option value="female">Female</option>
           <option value="male">Male</option>
         </select>
-        <div class="muted small" style="margin-top:-4px; margin-bottom:8px;">
-          Real calls use Twilio's own built-in voice, not our Sarvam
-          voice -- gender picks between Twilio's available voices per
-          language; there's no separate named-speaker choice here.
-        </div>
 
-        <button id="realCallBtn" disabled title="Disabled in this deployment -- see note above">Call</button>
+        <button id="realCallBtn">Call</button>
         <button id="realEndCallBtn" disabled>End Call</button>
         <div id="realCallStatus" class="muted">No active call.</div>
-        <div class="muted small" style="margin-top:8px">
-          This places a real outbound call via Twilio. The conversation happens
-          over the phone itself, not in this browser -- this panel polls the
-          server every few seconds and shows what was actually said as the
-          call progresses.
-        </div>
       </section>
 
       <section class="panel conversation">
@@ -155,13 +134,6 @@
     <main>
       <section class="panel setup">
         <h2>1. Who to call next</h2>
-        <div class="muted small">
-          Ranked by the "when to call" recommender -- how overdue each
-          retailer is for their typical reorder cycle (see
-          docs/C_business_logic.md). Picking a card below starts a simulated
-          call to that retailer, same as the Browser Demo tab, just with the
-          retailer chosen for you instead of picked manually.
-        </div>
 
         <label>Agent voice gender</label>
         <select id="smartGenderSelect">
@@ -174,9 +146,8 @@
 
         <button id="smartRefreshBtn">Refresh ranking</button>
         <button id="smartEndCallBtn" disabled>End Call</button>
-        <div class="muted small">Click a card to see why it's recommended.</div>
         <div id="smartCandidates"></div>
-        <div id="smartInsights" class="muted small">Click a candidate above to see their purchase history and what the recommender would suggest for them.</div>
+        <div id="smartInsights" class="muted small"></div>
       </section>
 
       <section class="panel conversation">
@@ -270,6 +241,6 @@
     </main>
   </div>
 
-  <script src="app.js?v=17"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

@@ -78,9 +78,25 @@ def hangup_call(call_sid: str) -> None:
     """Ends a real in-progress call immediately, for the UI's End Call
     button -- distinct from the TwiML <Hangup/> paths (end of a normal
     conversation turn), which only take effect the next time Twilio fetches
-    TwiML; this acts on the live call directly via the REST API."""
+    TwiML; this acts on the live call directly via the REST API.
+
+    No-ops instead of raising when Twilio reports the call is already gone
+    (error 20404, "resource not found") or already finished (20009, "not
+    in-progress and cannot be updated") -- confirmed live with a trial
+    account dialing an unverified number: Twilio rejects the call so fast
+    that its Call resource is already terminal (or never queryable) by the
+    time this runs, well before any normal call-duration could explain it.
+    Either way there's nothing left to hang up, which isn't a failure from
+    the end user's point of view."""
+    from twilio.base.exceptions import TwilioRestException
+
     try:
         _client().calls(call_sid).update(status="completed")
+    except TwilioRestException as e:
+        if e.code in (20404, 20009):
+            log.info("hangup_call: call %s already ended (Twilio code %s) -- treating as a no-op", call_sid, e.code)
+            return
+        raise TelephonyError(str(e)) from e
     except Exception as e:  # noqa: BLE001 -- twilio SDK's exception hierarchy isn't stable/documented
         raise TelephonyError(str(e)) from e
 

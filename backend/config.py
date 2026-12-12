@@ -131,17 +131,17 @@ MODEL_REGISTRY: dict[str, dict] = {
         "api_key": OPENAI_API_KEY,
         "label": f"Groq ({OPENAI_MODEL})",
     },
-    "gemini": {
-        "model": f"gemini/{GEMINI_MODEL}",
-        "price_model": GEMINI_MODEL,
-        "api_key": GEMINI_API_KEY,
-        "label": f"Gemini ({GEMINI_MODEL})",
-    },
     "sarvam105b": {
         "model": f"sarvam/{SARVAM_LLM_MODEL}",
         "price_model": SARVAM_LLM_MODEL,
         "api_key": SARVAM_API_KEY,
         "label": f"Sarvam ({SARVAM_LLM_MODEL})",
+    },
+    "gemini": {
+        "model": f"gemini/{GEMINI_MODEL}",
+        "price_model": GEMINI_MODEL,
+        "api_key": GEMINI_API_KEY,
+        "label": f"Gemini ({GEMINI_MODEL})",
     },
 }
 

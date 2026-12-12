@@ -150,15 +150,27 @@ function createChatWidget(ids) {
     if (!text || !sessionId) return;
     addMessage("retailer", text, "Retailer (typed)");
     textInputEl.value = "";
-    const res = await fetch(`${API}/api/call/message`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, text }),
-    });
-    const data = await res.json();
-    addMessage("agent", data.assistant_text, "Agent");
-    renderStateInto(stateEls, data.state);
-    playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
+    sendTextBtn.disabled = true;
+    micBtn.classList.remove("listening", "recording", "processing");
+    micBtn.classList.add("thinking");
+    micBtn.textContent = "🤔 Thinking...";
+    try {
+      const res = await fetch(`${API}/api/call/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, text }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const data = await res.json();
+      addMessage("agent", data.assistant_text, "Agent");
+      renderStateInto(stateEls, data.state);
+      playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
+    } catch (e) {
+      micBtn.classList.remove("thinking");
+      micBtn.textContent = `⚠️ ${e.message}`;
+    } finally {
+      sendTextBtn.disabled = false;
+    }
   }
   sendTextBtn.addEventListener("click", sendText);
   textInputEl.addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
@@ -196,7 +208,7 @@ function createChatWidget(ids) {
     };
     sourceNode.connect(processorNode);
     processorNode.connect(audioContext.destination);
-    micBtn.classList.remove("recording", "processing");
+    micBtn.classList.remove("recording", "processing", "thinking");
     micBtn.classList.add("listening");
     micBtn.textContent = "👂 Listening for your reply...";
     recIndicator.textContent = "";
@@ -278,6 +290,15 @@ function createChatWidget(ids) {
     const form = new FormData();
     form.append("file", wavBlob, "turn.wav");
 
+    // "Processing" above covers encoding the capture; once it's actually in
+    // flight to the server (transcribe -> LLM reply -> synthesize -- the
+    // real source of multi-second latency), switch to a distinct "thinking"
+    // state so a slow reply reads as deliberate, not stalled.
+    micBtn.classList.remove("processing");
+    micBtn.classList.add("thinking");
+    micBtn.textContent = "🤔 Thinking...";
+    recIndicator.textContent = "transcribing and generating a reply...";
+
     try {
       const res = await fetch(`${API}/api/call/voice?session_id=${sessionId}`, { method: "POST", body: form });
       if (!res.ok) throw new Error(await res.text());
@@ -288,7 +309,7 @@ function createChatWidget(ids) {
       recIndicator.textContent = data.assistant_audio_b64 ? "" : "(voice reply unavailable, text only)";
       playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
     } catch (e) {
-      micBtn.classList.remove("processing");
+      micBtn.classList.remove("thinking");
       recIndicator.textContent = `error: ${e.message}`;
     }
   }
@@ -305,7 +326,7 @@ function createChatWidget(ids) {
       mediaStream.getTracks().forEach(t => t.stop());
       processorNode = null;
     }
-    micBtn.classList.remove("listening", "recording", "processing");
+    micBtn.classList.remove("listening", "recording", "processing", "thinking");
     micBtn.textContent = "🎙️ Mic (waiting for call to start)";
     textInputEl.disabled = true;
     sendTextBtn.disabled = true;
@@ -402,7 +423,7 @@ async function toggleSmartInsights(card, candidate) {
   const alreadySelected = card.classList.contains("selected");
   document.querySelectorAll(".candidate-card").forEach(c => c.classList.remove("selected"));
   if (alreadySelected) {
-    smartInsightsEl.innerHTML = "Click a candidate above to see their purchase history and what the recommender would suggest for them.";
+    smartInsightsEl.innerHTML = "";
     smartInsightsEl.className = "muted small";
     return;
   }
