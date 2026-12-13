@@ -36,7 +36,7 @@ Open `http://127.0.0.1:8000/` for the browser demo. `GROQ`-via-`OPENAI_API_KEY` 
 
 ## Tabs / UI walkthrough
 
-**Browser Demo** — pick a retailer, LLM, voice gender/speaker, and start a simulated call. The conversation is hands-free once started: the agent's reply plays as audio, and the mic opens on its own right after — there's no push-to-talk button, just a status pill (`🎙️ Mic` / `👂 Listening for your reply...` / `🔴 Listening...` while you're mid-sentence / `⏳ Processing...`) that reflects what's happening automatically. The example below also shows mid-call Hindi/English code-switching (retailer replies in English, agent follows and confirms the SKU — "Saffola Gold cooking oil").
+**Browser Demo** — pick a retailer, LLM, voice gender/speaker, and start a simulated call. The conversation is hands-free once started: the agent's reply plays as audio, and the mic opens on its own right after — there's no push-to-talk button, just a status pill (`🎙️ Mic` / `👂 Listening for your reply...` / `🔴 Listening...` while you're mid-sentence / `⏳ Processing...` / `🤔 Thinking...` while the LLM reply is being generated) that reflects what's happening automatically. Turn-taking itself runs on Silero VAD (voice activity detection, client-side via `@ricky0123/vad-web`) rather than a fixed volume threshold, so it tells real speech from background noise instead of just measuring loudness. The example below also shows mid-call Hindi/English code-switching (retailer replies in English, agent follows and confirms the SKU — "Saffola Gold cooking oil").
 
 ![Browser Demo — live call with automatic turn-taking](docs/screenshots/browser-demo.png)
 

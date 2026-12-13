@@ -87,7 +87,7 @@ function renderStateInto(els, state) {
 // the only difference between them is *how* the retailer gets picked
 // (manually vs. by the recommender). Factored out once here instead of
 // duplicating the recording/transcript/state-rendering logic twice.
-function createChatWidget(ids) {
+function createChatWidget(ids, onAutoEnd) {
   const el = id => document.getElementById(id);
   const transcript = el(ids.transcript);
   const micBtn = el(ids.micBtn);
@@ -105,14 +105,14 @@ function createChatWidget(ids) {
   // Recording state is per-widget (closure-scoped), not module-level, so the
   // Demo and Smart Dialer tabs can each hold independent mic state rather
   // than silently sharing (and corrupting) one global recording session.
-  let audioContext, mediaStream, processorNode, sourceNode, pcmChunks, sampleRate;
-  // Voice-activity state: once the agent finishes a turn, the mic opens on
-  // its own and closes itself again once the retailer stops talking --
-  // there is no push-to-talk button to tell it when to listen or when to stop.
-  let hasSpoken, lastVoiceAt, recordingStartedAt;
-  const SPEECH_RMS_THRESHOLD = 0.01; // above this, the chunk counts as speech, not background noise
-  const SILENCE_HANGUP_MS = 1200;    // this much quiet after speech was heard ends the turn
-  const MAX_TURN_MS = 30000;         // safety cap so a stuck mic can't listen forever
+  // Voice-activity detection: once the agent finishes a turn, the mic opens
+  // on its own and closes itself again once the retailer stops talking --
+  // there is no push-to-talk button to tell it when to listen or when to
+  // stop. A single Silero VAD instance is created lazily (first mic
+  // permission prompt) and reused for the rest of this widget's calls --
+  // it's a continuous listener, started/paused rather than recreated per turn.
+  let micVad = null;
+  const VAD_SAMPLE_RATE = 16000; // fixed output rate of @ricky0123/vad-web's MicVAD
 
   function addMessage(role, text, meta) {
     const div = document.createElement("div");
@@ -120,6 +120,31 @@ function createChatWidget(ids) {
     div.innerHTML = `${text}${meta ? `<span class="meta">${meta}</span>` : ""}`;
     transcript.appendChild(div);
     transcript.scrollTop = transcript.scrollHeight;
+  }
+
+  // Same end-of-call condition the real-phone-call polling loop already uses
+  // (confirmed order / do-not-call / escalation) -- without this, the mic
+  // just kept re-listening forever after the agent's goodbye line, since
+  // nothing ever told the widget the call was actually over.
+  function callShouldEnd(state) {
+    const f = state.flags || {};
+    return !!(state.confirmed_order || f.do_not_call || f.escalation);
+  }
+
+  // Plays the reply audio, then either re-arms listening for the next turn
+  // or, if this turn ended the call, runs endCall() and notifies the caller
+  // (so each tab's own status label/button can update) instead of restarting
+  // the mic.
+  function finishTurn(state, audioB64) {
+    const ended = callShouldEnd(state);
+    playAudioB64(audioB64, async () => {
+      if (ended) {
+        await endCall();
+        if (onAutoEnd) onAutoEnd();
+      } else if (sessionId) {
+        startRecording();
+      }
+    });
   }
 
   async function startWithRetailer(retailerId, opts = {}) {
@@ -141,7 +166,7 @@ function createChatWidget(ids) {
     renderStateInto(stateEls, data.state);
     textInputEl.disabled = false;
     sendTextBtn.disabled = false;
-    playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
+    finishTurn(data.state, data.assistant_audio_b64);
     return data;
   }
 
@@ -164,7 +189,7 @@ function createChatWidget(ids) {
       const data = await res.json();
       addMessage("agent", data.assistant_text, "Agent");
       renderStateInto(stateEls, data.state);
-      playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
+      finishTurn(data.state, data.assistant_audio_b64);
     } catch (e) {
       micBtn.classList.remove("thinking");
       micBtn.textContent = `⚠️ ${e.message}`;
@@ -175,39 +200,34 @@ function createChatWidget(ids) {
   sendTextBtn.addEventListener("click", sendText);
   textInputEl.addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
 
-  async function startRecording() {
-    stopCurrentAudio(); // safety: never record while the agent's own voice is still playing
-    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    sampleRate = audioContext.sampleRate;
-    sourceNode = audioContext.createMediaStreamSource(mediaStream);
-    processorNode = audioContext.createScriptProcessor(4096, 1, 1);
-    pcmChunks = [];
-    hasSpoken = false;
-    recordingStartedAt = Date.now();
-    lastVoiceAt = recordingStartedAt;
-    processorNode.onaudioprocess = e => {
-      const chunk = new Float32Array(e.inputBuffer.getChannelData(0));
-      pcmChunks.push(chunk);
-      let sumSquares = 0;
-      for (let i = 0; i < chunk.length; i++) sumSquares += chunk[i] * chunk[i];
-      const chunkRms = Math.sqrt(sumSquares / chunk.length);
-      const now = Date.now();
-      if (chunkRms > SPEECH_RMS_THRESHOLD) {
-        hasSpoken = true;
-        lastVoiceAt = now;
+  // Created once per widget and reused across every turn/call -- MicVAD is
+  // a continuous listener (start()/pause()), not a per-utterance recorder.
+  async function ensureMicVad() {
+    if (micVad) return micVad;
+    micVad = await vad.MicVAD.new({
+      baseAssetPath: "https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/",
+      onnxWASMBasePath: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/",
+      onSpeechStart: () => {
         micBtn.classList.remove("listening");
         micBtn.classList.add("recording");
         micBtn.textContent = "🔴 Listening...";
-      }
-      if (hasSpoken && now - lastVoiceAt > SILENCE_HANGUP_MS) {
-        stopRecordingAndSend();
-      } else if (now - recordingStartedAt > MAX_TURN_MS) {
-        stopRecordingAndSend();
-      }
-    };
-    sourceNode.connect(processorNode);
-    processorNode.connect(audioContext.destination);
+      },
+      onSpeechEnd: audio => handleUtterance(audio),
+      onVADMisfire: () => {
+        // VAD thought speech started but the segment was too short to be
+        // real speech (e.g. a cough/click) -- stay listening, nothing to send.
+        micBtn.classList.remove("recording");
+        micBtn.classList.add("listening");
+        micBtn.textContent = "👂 Listening for your reply...";
+      },
+    });
+    return micVad;
+  }
+
+  async function startRecording() {
+    stopCurrentAudio(); // safety: never record while the agent's own voice is still playing
+    const v = await ensureMicVad();
+    v.start();
     micBtn.classList.remove("recording", "processing", "thinking");
     micBtn.classList.add("listening");
     micBtn.textContent = "👂 Listening for your reply...";
@@ -245,48 +265,17 @@ function createChatWidget(ids) {
     return new Blob([buffer], { type: "audio/wav" });
   }
 
-  // Reopens the mic after a turn that didn't produce anything worth sending
-  // (too short / no real signal) -- there's no button left for the retailer
-  // to press again, so the widget has to re-arm listening itself.
-  function relisten(delayMs = 400) {
-    setTimeout(() => { if (sessionId) startRecording(); }, delayMs);
-  }
-
-  async function stopRecordingAndSend() {
-    if (!processorNode) return; // re-entrancy guard: onaudioprocess can fire again before cleanup finishes
-    processorNode.onaudioprocess = null;
-    processorNode.disconnect();
-    sourceNode.disconnect();
-    mediaStream.getTracks().forEach(t => t.stop());
-    processorNode = null;
+  // VAD already filtered out non-speech/too-short segments before this
+  // ever fires (see onVADMisfire above), so `audio` here is a real utterance
+  // -- no duration/RMS sanity checks needed before sending it on.
+  async function handleUtterance(audio) {
+    if (micVad) micVad.pause(); // don't pick up the agent's own voice while it replies
     micBtn.classList.remove("listening", "recording");
     micBtn.classList.add("processing");
     micBtn.textContent = "⏳ Processing...";
     recIndicator.textContent = "transcribing...";
 
-    const totalSamples = pcmChunks.reduce((a, c) => a + c.length, 0);
-    const durationSec = totalSamples / sampleRate;
-    if (durationSec < 0.4) {
-      recIndicator.textContent = "Didn't catch anything -- listening again.";
-      relisten();
-      return;
-    }
-
-    // Catches the OS/browser silently feeding zeroed audio (e.g. a mic
-    // permission or input-device issue) before wasting a round trip to the
-    // speech API, which would otherwise come back with a confusing empty
-    // transcript and no indication that the capture itself was silent.
-    let sumSquares = 0;
-    for (const chunk of pcmChunks) for (let i = 0; i < chunk.length; i++) sumSquares += chunk[i] * chunk[i];
-    const rms = Math.sqrt(sumSquares / totalSamples);
-    console.log(`[mic] duration=${durationSec.toFixed(2)}s rms=${rms.toFixed(6)}`);
-    if (!hasSpoken || rms < 0.001) {
-      recIndicator.textContent = `Mic captured silence (rms=${rms.toFixed(6)}) -- check System Settings > Privacy & Security > Microphone for this browser, and check the OS input volume/device. Listening again.`;
-      relisten();
-      return;
-    }
-
-    const wavBlob = encodeWav(pcmChunks, sampleRate);
+    const wavBlob = encodeWav([audio], VAD_SAMPLE_RATE);
     const form = new FormData();
     form.append("file", wavBlob, "turn.wav");
 
@@ -307,7 +296,7 @@ function createChatWidget(ids) {
       addMessage("agent", data.assistant_text, "Agent");
       renderStateInto(stateEls, data.state);
       recIndicator.textContent = data.assistant_audio_b64 ? "" : "(voice reply unavailable, text only)";
-      playAudioB64(data.assistant_audio_b64, () => { if (sessionId) startRecording(); });
+      finishTurn(data.state, data.assistant_audio_b64);
     } catch (e) {
       micBtn.classList.remove("thinking");
       recIndicator.textContent = `error: ${e.message}`;
@@ -318,13 +307,8 @@ function createChatWidget(ids) {
     stopCurrentAudio();
     const endingSessionId = sessionId;
     sessionId = null;
-    if (processorNode) {
-      // Tear down a still-open mic without sending its (now orphaned) audio.
-      processorNode.onaudioprocess = null;
-      processorNode.disconnect();
-      sourceNode.disconnect();
-      mediaStream.getTracks().forEach(t => t.stop());
-      processorNode = null;
+    if (micVad) {
+      micVad.pause(); // leave the mic instance alive (paused) for reuse by the next call
     }
     micBtn.classList.remove("listening", "recording", "processing", "thinking");
     micBtn.textContent = "🎙️ Mic (waiting for call to start)";
@@ -342,12 +326,15 @@ function createChatWidget(ids) {
   return { startWithRetailer, endCall, get sessionId() { return sessionId; } };
 }
 
+const endCallBtn = document.getElementById("endCallBtn");
 const demoWidget = createChatWidget({
   transcript: "transcript", micBtn: "micBtn", recIndicator: "recIndicator",
   textInput: "textInput", sendTextBtn: "sendTextBtn", orderTable: "orderTable",
   orderTotal: "orderTotal", confirmedOrder: "confirmedOrder", flags: "flags",
+}, () => {
+  callStatus.textContent = "Call ended.";
+  endCallBtn.disabled = true;
 });
-const endCallBtn = document.getElementById("endCallBtn");
 
 startCallBtn.addEventListener("click", async () => {
   startCallBtn.disabled = true;
@@ -383,6 +370,10 @@ const smartWidget = createChatWidget({
   transcript: "smartTranscript", micBtn: "smartMicBtn", recIndicator: "smartRecIndicator",
   textInput: "smartTextInput", sendTextBtn: "smartSendTextBtn", orderTable: "smartOrderTable",
   orderTotal: "smartOrderTotal", confirmedOrder: "smartConfirmedOrder", flags: "smartFlags",
+}, () => {
+  document.querySelectorAll(".candidate-card").forEach(c => c.classList.remove("calling"));
+  smartCallingStatus.textContent = "Call ended.";
+  smartEndCallBtn.disabled = true;
 });
 const smartCandidatesEl = document.getElementById("smartCandidates");
 const smartCallingStatus = document.getElementById("smartCallingStatus");

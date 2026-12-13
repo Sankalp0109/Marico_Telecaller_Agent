@@ -14,9 +14,15 @@ under the current "experimental_conversations" speech model. The other
 Indian languages this agent supports in the browser (Tamil, Bengali, Odia,
 etc.) only appear in Twilio's deprecated Gather 1.0 language table, not
 confirmed working on the current engine -- so real-phone-call mode is
-scoped to Hindi/English retailer input for now. TTS output still uses our
-own Sarvam voice (full language coverage, and the same persona/gender
-picked in the UI) via <Play>, not Twilio's built-in <Say>. See
+scoped to Hindi/English retailer input for now. TTS output uses Twilio's
+own built-in <Say> (see twiml_say_and_gather/twiml_say_and_hangup below),
+not our hosted Sarvam voice via <Play> -- switched for dev-tunnel
+reliability (one extra GET /twilio/audio round trip per turn was itself a
+place a flaky free-tier tunnel could drop a call mid-conversation; see
+twiml_say_and_gather's own docstring). The browser demo is unaffected and
+still uses Sarvam TTS throughout. twiml_play_and_gather/twiml_play_and_hangup
+below are this path's unused predecessor, kept only as a reference for
+reverting once a more reliable public endpoint is in place. See
 docs/E_roadmap.md for migrating this to Media Streams + Sarvam STT, for
 full language parity with the browser demo.
 """
